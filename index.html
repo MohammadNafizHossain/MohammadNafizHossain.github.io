@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Mohammad Nafiz Hossain · EEE student and researcher</title>
+    <meta name="claude:search" content="Personal portfolio of an electrical and electronic engineering student and solar cell researcher. The hero portrait tilts in 3D toward the cursor. Sections for about, projects, research, experience, education, skills and certifications. Dark and light themes." />
     <meta
       name="description"
       content="Portfolio of Mohammad Nafiz Hossain, an Electrical and Electronic Engineering student at IIUC working on solar energy, embedded systems and circuit design."
@@ -434,25 +435,27 @@
       .drop {
         width: min(82%, 320px);
         animation: drop 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+        /* shadow slides opposite to the tilt (set from JavaScript) */
+        filter: drop-shadow(var(--sx, 0px) var(--sy, 18px) 20px rgba(0, 0, 0, 0.38));
       }
+      /* the portrait tilts toward the cursor: --rx and --ry come from JavaScript */
       .rig {
         position: relative;
         transform-style: preserve-3d;
-        transition:
-          transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-          filter 0.4s ease;
-        filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.3));
+        transform: perspective(1000px) rotateX(var(--rx, 0deg))
+          rotateY(var(--ry, 0deg));
+        will-change: transform;
+        transition: scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
       }
       .badge-stage:hover .rig {
-        transform: perspective(1000px) translateY(-12px) rotateY(-7deg)
-          rotateX(4deg) scale(1.02);
-        filter: drop-shadow(0 30px 26px rgba(0, 0, 0, 0.48));
+        scale: 1.03;
       }
       .face {
         background: #0d0f15;
         border: 1px solid #2d3246;
         border-radius: 13px;
         padding: 6px;
+        transform-style: preserve-3d;
         box-shadow:
           0 12px 26px rgba(0, 0, 0, 0.38),
           inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -468,6 +471,22 @@
         object-fit: cover;
         object-position: 50% 12%;
         border-radius: 8px;
+        transform: translateZ(18px); /* photo floats above the frame */
+      }
+      /* light reflection that follows the cursor */
+      .face.front::after {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border-radius: 8px;
+        pointer-events: none;
+        background: radial-gradient(
+          circle at var(--gx, 30%) var(--gy, 20%),
+          rgba(255, 255, 255, 0.3),
+          transparent 55%
+        );
+        opacity: var(--go, 0);
+        transform: translateZ(22px);
       }
 
       /* GENERAL SECTION SPACING */
@@ -903,10 +922,108 @@
         grid-template-columns: 1fr 1fr;
         gap: clamp(24px, 4vw, 48px);
       }
+      .two > div {
+        min-width: 0;
+      }
       .timeline {
         list-style: none;
         padding: 0;
         border-left: 2px solid var(--line);
+        position: relative;
+      }
+      /* coloured line that fills up as you scroll */
+      .timeline::before {
+        content: "";
+        position: absolute;
+        left: -2px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(
+          var(--violet),
+          var(--pink),
+          var(--orange),
+          var(--mint)
+        );
+      }
+      .timeline.scroll::before {
+        clip-path: inset(0 -14px calc(100% - var(--fill, 0px)) -14px);
+        box-shadow: 0 0 10px rgba(255, 79, 139, 0.6);
+        transition: clip-path 0.15s linear;
+      }
+      /* glowing pulse that runs down the filled part of the line */
+      .timeline.scroll.has-fill::after {
+        content: "";
+        position: absolute;
+        left: -3px;
+        top: -70px;
+        width: 4px;
+        height: 70px;
+        border-radius: 4px;
+        background: linear-gradient(transparent, #fff);
+        box-shadow: 0 0 12px var(--pink);
+        opacity: 0;
+        pointer-events: none;
+        animation: tlpulse 3.4s ease-in-out infinite;
+      }
+      @keyframes tlpulse {
+        0% {
+          top: -70px;
+          opacity: 0;
+        }
+        15%,
+        80% {
+          opacity: 1;
+        }
+        100% {
+          top: calc(var(--fill, 0px) - 70px);
+          opacity: 0;
+        }
+      }
+      /* dots and text light up when the line reaches them */
+      .timeline.scroll li {
+        transition: opacity 0.4s ease;
+      }
+      .timeline.scroll li:not(.lit) {
+        opacity: 0.45;
+      }
+      .timeline.scroll li::before {
+        transition:
+          background 0.4s ease,
+          box-shadow 0.4s ease,
+          transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+      }
+      .timeline.scroll li.lit::before {
+        box-shadow: 0 0 12px var(--glow, var(--violet));
+      }
+      .timeline li:nth-child(2) {
+        --glow: var(--pink);
+      }
+      .timeline li:nth-child(3) {
+        --glow: var(--orange);
+      }
+      .timeline li:nth-child(4) {
+        --glow: var(--mint);
+      }
+      .timeline.scroll li:not(.lit)::before {
+        background: var(--panel);
+        box-shadow: inset 0 0 0 2px var(--line);
+        transform: scale(0.85);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .timeline.scroll::before,
+        .timeline.scroll li,
+        .timeline.scroll li::before {
+          transition: none;
+        }
+        .timeline.scroll.has-fill::after {
+          display: none;
+        }
+      }
+      .timeline b,
+      .timeline small,
+      .timeline span {
+        overflow-wrap: anywhere;
       }
       .timeline li {
         position: relative;
@@ -945,6 +1062,30 @@
       .timeline span {
         color: var(--muted);
         font-size: 0.9rem;
+      }
+
+      /* PUBLICATIONS LIST */
+      .papers {
+        display: grid;
+        gap: 16px;
+      }
+      .paper.soon {
+        background: transparent;
+        border-style: dashed;
+        opacity: 0.8;
+      }
+      .paper .soon-mark {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border: 2px dashed var(--muted);
+        border-radius: 50%;
+        color: var(--muted);
+        font: 700 1.3rem/1 var(--head);
+      }
+      .lab + .two {
+        margin-top: 28px;
       }
 
       /* MRSL lab card */
@@ -1296,6 +1437,17 @@
           height: 210px;
         }
       }
+      @media (max-width: 520px) {
+        .timeline li {
+          padding: 0 0 22px 18px;
+        }
+        .timeline small {
+          font-size: 0.8rem;
+        }
+        .timeline span {
+          font-size: 0.86rem;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         html {
           scroll-behavior: auto;
@@ -1339,11 +1491,11 @@
         <nav id="sectionLinks" aria-label="Sections">
           <a href="#top">About</a>
           <a href="#projects">Projects</a>
-          <a href="#certifications">Certifications</a>
           <a href="#research">Research</a>
-          <a href="#skills">Skills</a>
-          <a href="#education">Education</a>
           <a href="#experience">Experience</a>
+          <a href="#education">Education</a>
+          <a href="#skills">Skills</a>
+          <a href="#certifications">Certifications</a>
         </nav>
         <button
           class="menu-toggle"
@@ -1404,11 +1556,11 @@
             <span class="g">Nafiz Hossain</span>
           </h1>
           <p class="lead">
-            I'm an EEE undergraduate student at IIUC and a research assistant at
-            MRSL lab. I design and simulate single-junction solar cells,
-            multijunction tandem solar cells and perovskite materials. I also
-            worked on solar-aware EV charging, digital ICs and microcontroller
-            projects. I also worked as a teaching assistant at IIUC.
+            EEE undergraduate at IIUC and research assistant at
+            MRSL, where I
+            simulate single-junction and tandem solar cells and perovskite
+            materials. I also work on solar-aware EV charging, digital ICs and
+            microcontroller projects, and I am a teaching assistant at IIUC.
           </p>
           <p class="where">Based in Chattogram, Bangladesh</p>
           <div class="actions">
@@ -1476,7 +1628,7 @@
             <div class="rig">
               <div class="face front">
                 <img
-                  src="picture.webp"
+                  src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238a3dff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f5bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2240%22%20y%3D%22210%22%20font-family%3D%22sans-serif%22%20font-size%3D%2234%22%20fill%3D%22%23fff%22%3Epicture%3C/text%3E%3C/svg%3E"
                   alt="Portrait of Mohammad Nafiz Hossain"
                   width="900"
                   height="1053"
@@ -1490,7 +1642,7 @@
       <section class="block" id="about">
         <div class="section-head">
           <div>
-            <span class="section-index">01 / About</span>
+            <span class="section-index">About</span>
             <h2>Learning through doing.</h2>
           </div>
           <div class="about-copy">
@@ -1513,7 +1665,7 @@
       <section class="block" id="projects">
         <div class="section-head">
           <div>
-            <span class="section-index">02 / Projects</span>
+            <span class="section-index">Projects</span>
             <h2>Hands On Experience.</h2>
           </div>
           <p>Selected coursework and research projects spanning circuit design, microcontrollers, automation, and scientific simulation.</p>
@@ -1521,7 +1673,7 @@
         <div class="project-grid">
           <article class="project-card">
             <div class="project-cover">
-              <img src="projects/comparator-ic.webp" alt="2-bit binary comparator IC" loading="lazy" />
+              <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238a3dff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f5bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2240%22%20y%3D%22210%22%20font-family%3D%22sans-serif%22%20font-size%3D%2234%22%20fill%3D%22%23fff%22%3Ecomparator-ic%3C/text%3E%3C/svg%3E" alt="2-bit binary comparator IC" loading="lazy" />
             </div>
             <div class="project-card-copy">
               <h3>2-bit binary comparator IC</h3>
@@ -1559,12 +1711,229 @@
         </div>
       </section>
 
+            <!-- EDIT: Published papers (add future papers here) -->
+      <section class="block" id="research">
+        <div class="section-head">
+          <div>
+            <span class="section-index">Research</span>
+            <h2>Published work.</h2>
+          </div>
+          <p>Research and lab work spanning solar systems, material simulation, and scientific writing.</p>
+        </div>
+        <div class="papers">
+          <div class="paper">
+          <svg
+            class="researchgate-logo"
+            viewBox="0 0 24 24"
+            role="img"
+            aria-label="ResearchGate"
+          >
+            <path
+              fill="currentColor"
+              d="M19.586 0c-.818 0-1.508.19-2.073.565-.563.377-.97.936-1.213 1.68a3.193 3.193 0 0 0-.112.437 8.365 8.365 0 0 0-.078.53 9 9 0 0 0-.05.727c-.01.282-.013.621-.013 1.016a31.121 31.123 0 0 0 .014 1.017 9 9 0 0 0 .05.727 7.946 7.946 0 0 0 .077.53h-.005a3.334 3.334 0 0 0 .113.438c.245.743.65 1.303 1.214 1.68.565.376 1.256.564 2.075.564.8 0 1.536-.213 2.105-.603.57-.39.94-.916 1.175-1.65.076-.235.135-.558.177-.93a10.9 10.9 0 0 0 .043-1.207v-.82c0-.095-.047-.142-.14-.142h-3.064c-.094 0-.14.047-.14.141v.956c0 .094.046.14.14.14h1.666c.056 0 .084.03.084.086 0 .36 0 .62-.036.865-.038.244-.1.447-.147.606-.108.385-.348.664-.638.876-.29.212-.738.35-1.227.35-.545 0-.901-.15-1.21-.353-.306-.203-.517-.454-.67-.915a3.136 3.136 0 0 1-.147-.762 17.366 17.367 0 0 1-.034-.656c-.01-.26-.014-.572-.014-.939a26.401 26.403 0 0 1 .014-.938 15.821 15.822 0 0 1 .035-.656 3.19 3.19 0 0 1 .148-.76 1.89 1.89 0 0 1 .742-1.01c.344-.244.593-.352 1.137-.352.508 0 .815.096 1.144.303.33.207.528.492.764.925.047.094.111.118.198.07l1.044-.43c.075-.048.09-.115.042-.199a3.549 3.549 0 0 0-.466-.742 3 3 0 0 0-.679-.607 3.313 3.313 0 0 0-.903-.41A4.068 4.068 0 0 0 19.586 0zM8.217 5.836c-1.69 0-3.036.086-4.297.086-1.146 0-2.291 0-3.007-.029v.831l1.088.2c.744.144 1.174.488 1.174 2.264v11.288c0 1.777-.43 2.12-1.174 2.263l-1.088.2v.832c.773-.029 2.12-.086 3.465-.086 1.29 0 2.951.057 3.667.086v-.831l-1.49-.2c-.773-.115-1.174-.487-1.174-2.264v-4.784c.688.057 1.29.057 2.206.057 1.748 3.123 3.41 5.472 4.355 6.56.86 1.032 2.177 1.691 3.839 1.691.487 0 1.003-.086 1.318-.23v-.744c-1.031 0-2.063-.716-2.808-1.518-1.26-1.376-2.95-3.582-4.355-6.074 2.32-.545 4.04-2.722 4.04-4.9 0-3.208-2.492-4.698-5.758-4.698zm-.515 1.29c2.406 0 3.839 1.26 3.839 3.552 0 2.263-1.547 3.782-4.097 3.782-.974 0-1.404-.03-2.063-.086v-7.19c.66-.059 1.547-.059 2.32-.059z"
+            />
+          </svg>
+          <div>
+            <h3>
+              Bangladesh-context solar-aware EV charging scheduling: rule-based,
+              greedy priority and rolling-horizon greedy algorithms
+            </h3>
+            <p>5th IEEE PEEIACON, AUST, Dhaka, 6-7 August 2026.</p>
+          </div>
+        </div>
+
+          <!-- FUTURE PAPERS: copy the whole "paper" block above and replace the text -->
+          <div class="paper soon">
+            <span class="soon-mark" aria-hidden="true">+</span>
+            <div>
+              <h3>Next publication</h3>
+              <p>Papers in preparation will be listed here.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EDIT: Teaching, training, and leadership -->
+      <section class="block" id="experience">
+        <div class="section-head">
+          <div>
+            <span class="section-index">Experience</span>
+            <h2>Research, teaching &amp; service.</h2>
+          </div>
+          <p>Growing through undergraduate research, teaching support, training, and student leadership.</p>
+        </div>
+        <a
+          class="lab"
+          href="https://mrsl.iiuc.ac.bd/people/mohammad-nafiz-hossain"
+          target="_blank"
+          rel="noopener"
+        >
+          <img
+            src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238a3dff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f5bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2240%22%20y%3D%22210%22%20font-family%3D%22sans-serif%22%20font-size%3D%2234%22%20fill%3D%22%23fff%22%3Emrsl%3C/text%3E%3C/svg%3E"
+            alt="MRSL Materials Research and Simulation Lab logo"
+          />
+          <div>
+            <b>Research Assistant · Materials Research and Simulation Lab, IIUC</b>
+            <span>Batch 32 · Supervisor Dr. Md. Zahid Hasan</span>
+          </div>
+        </a>
+        <div class="two">
+          <div>
+            <p class="label">Career Experiences</p>
+            <ul class="timeline">
+              <li>
+                <b>Industrial Trainee</b
+                ><small>Eastern Refinery Limited</small>
+              </li>
+              <li>
+                <b>Teaching Assistant, Electrical Machine Sessional</b
+                ><small>Department of EEE, IIUC</small
+                ><span>Helps students run machine lab experiments.</span>
+              </li>
+              <li>
+                <b>PLC, SCADA, VFD and automation</b
+                ><small
+                  >3-day workshop, Chattogram City PLC Automation Ltd.</small
+                ><span>Hands-on industrial control training.</span>
+              </li>
+              <li>
+                <b>Reviewer</b
+                ><small
+                  >2026 IEEE 2nd International Conference on Quantum Photonics,
+                  Artificial Intelligence and Networking (QPAIN 2026)</small
+                ><span
+                  >IEEE Photonics Society Bangladesh Chapter · April 16-18,
+                  2026</span
+                >
+              </li>
+            </ul>
+          </div>
+          <div>
+            <p class="label">Leadership</p>
+            <h2>Clubs and committees</h2>
+            <ul class="timeline">
+              <li>
+                <b>Assistant Secretary, Embedded and Robotics Committee</b
+                ><small>Session AU26</small>
+              </li>
+              <li>
+                <b>Assistant Secretary, Embedded and Robotics Committee</b
+                ><small>Session SP26</small>
+              </li>
+              <li>
+                <b>Assistant Secretary, Cybar Spark event community</b
+                ><small>Session AU25</small>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- EDIT: Degrees and academic results -->
+      <section class="block" id="education">
+        <div class="section-head">
+          <div>
+            <span class="section-index">Education</span>
+            <h2>Academic background.</h2>
+          </div>
+          <p>Degree study and academic results leading toward electrical and electronic engineering.</p>
+        </div>
+        <ul class="timeline">
+          <li>
+            <b>B.Sc. in Electrical &amp; Electronic Engineering</b
+            ><small
+              >International Islamic University Chittagong, 2023 to
+              present</small
+            >
+          </li>
+          <li>
+            <b>Higher School Certificate, Science</b
+            ><small>BAF Shaheen College Chattogram, 2019 to 2021</small
+            >
+          </li>
+          <li>
+            <b>Secondary School Certificate, Science</b
+            ><small>Sitakund Government High School, 2014 to 2019</small
+            >
+          </li>
+        </ul>
+      </section>
+
+      <!-- EDIT: Skills, software logos, and languages -->
+      <section class="block" id="skills">
+        <div class="section-head">
+          <div>
+            <span class="section-index">Skills</span>
+            <h2>Tools I work with.</h2>
+          </div>
+          <p>Software and tools for programming, circuit simulation, research, data analysis, and productivity.</p>
+        </div>
+        <div class="skill-group">
+          <h4>Programming and hardware</h4>
+          <div class="chips">
+            <span>Python</span><span>C</span><span>Arduino Uno</span
+            ><span>Arduino Nano</span><span>ESP32</span>
+          </div>
+        </div>
+        <div class="skill-group">
+          <h4>Operating systems</h4>
+          <div class="chips"><span>Windows</span><span>Linux</span></div>
+        </div>
+        <div class="skill-group">
+          <h4>Simulation and design</h4>
+          <div class="chips">
+            <span>MATLAB</span><span>Proteus</span><span>Multisim</span
+            ><span>Microwind</span><span>Arduino IDE</span><span>VASP code</span
+            ><span>Quantum ESPRESSO</span>
+          </div>
+        </div>
+        <div class="skill-group">
+          <h4>Research software</h4>
+          <div class="tools">
+            <div class="tool" style="--c: #2f5bff">
+              <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238a3dff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f5bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2240%22%20y%3D%22210%22%20font-family%3D%22sans-serif%22%20font-size%3D%2234%22%20fill%3D%22%23fff%22%3Escaps%3C/text%3E%3C/svg%3E" alt="SCAPS-1D logo" />
+              <div>
+                <b>SCAPS-1D</b><small>Solar cell device simulation</small>
+              </div>
+            </div>
+            <div class="tool" style="--c: #ff8a3d">
+              <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238a3dff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f5bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2240%22%20y%3D%22210%22%20font-family%3D%22sans-serif%22%20font-size%3D%2234%22%20fill%3D%22%23fff%22%3Eorigin-pro%3C/text%3E%3C/svg%3E" alt="OriginPro logo" />
+              <div><b>OriginPro</b><small>Graphs and data analysis</small></div>
+            </div>
+            <div class="tool" style="--c: #3ddc97">
+              <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238a3dff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f5bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2240%22%20y%3D%22210%22%20font-family%3D%22sans-serif%22%20font-size%3D%2234%22%20fill%3D%22%23fff%22%3Evesta%3C/text%3E%3C/svg%3E" alt="VESTA logo" />
+              <div>
+                <b>VESTA</b><small>Crystal structure visualisation</small>
+              </div>
+            </div>
+            <div class="tool" style="--c: #0fa5c9">
+              <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238a3dff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f5bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22url%28%23g%29%22/%3E%3Ctext%20x%3D%2240%22%20y%3D%22210%22%20font-family%3D%22sans-serif%22%20font-size%3D%2234%22%20fill%3D%22%23fff%22%3Ematerial-studio%3C/text%3E%3C/svg%3E" alt="Materials Studio logo" />
+              <div>
+                <b>Materials Studio</b><small>Modelling and simulation</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="skill-group">
+          <h4>Office</h4>
+          <div class="chips">
+            <span>Word</span><span>Excel</span><span>PowerPoint</span>
+          </div>
+        </div>
+        <div class="skill-group">
+          <h4>Languages</h4>
+          <div class="chips">
+            <span>Bangla</span><span>English</span><span>Hindi</span>
+          </div>
+        </div>
+      </section>
+
       <!-- EDIT: Certifications. Copy one <article class="cert"> per certificate.
            PDFs live in the certificates/ folder of the repository. -->
       <section class="block" id="certifications">
         <div class="section-head">
           <div>
-            <span class="section-index">03 / Certifications</span>
+            <span class="section-index">Certifications</span>
             <h2>Technical Engagement.</h2>
           </div>
           <p>Training and professional records that complement academic coursework.</p>
@@ -1593,208 +1962,6 @@
             <small>Reserved for a future certificate</small>
             <span>More training and professional records</span>
           </article>
-        </div>
-      </section>
-
-      <!-- EDIT: Published paper and MRSL lab -->
-      <section class="block" id="research">
-        <div class="section-head">
-          <div>
-            <span class="section-index">04 / Research</span>
-            <h2>Published work.</h2>
-          </div>
-          <p>Research and lab work spanning solar systems, material simulation, and scientific writing.</p>
-        </div>
-        <div class="paper">
-          <svg
-            class="researchgate-logo"
-            viewBox="0 0 24 24"
-            role="img"
-            aria-label="ResearchGate"
-          >
-            <path
-              fill="currentColor"
-              d="M19.586 0c-.818 0-1.508.19-2.073.565-.563.377-.97.936-1.213 1.68a3.193 3.193 0 0 0-.112.437 8.365 8.365 0 0 0-.078.53 9 9 0 0 0-.05.727c-.01.282-.013.621-.013 1.016a31.121 31.123 0 0 0 .014 1.017 9 9 0 0 0 .05.727 7.946 7.946 0 0 0 .077.53h-.005a3.334 3.334 0 0 0 .113.438c.245.743.65 1.303 1.214 1.68.565.376 1.256.564 2.075.564.8 0 1.536-.213 2.105-.603.57-.39.94-.916 1.175-1.65.076-.235.135-.558.177-.93a10.9 10.9 0 0 0 .043-1.207v-.82c0-.095-.047-.142-.14-.142h-3.064c-.094 0-.14.047-.14.141v.956c0 .094.046.14.14.14h1.666c.056 0 .084.03.084.086 0 .36 0 .62-.036.865-.038.244-.1.447-.147.606-.108.385-.348.664-.638.876-.29.212-.738.35-1.227.35-.545 0-.901-.15-1.21-.353-.306-.203-.517-.454-.67-.915a3.136 3.136 0 0 1-.147-.762 17.366 17.367 0 0 1-.034-.656c-.01-.26-.014-.572-.014-.939a26.401 26.403 0 0 1 .014-.938 15.821 15.822 0 0 1 .035-.656 3.19 3.19 0 0 1 .148-.76 1.89 1.89 0 0 1 .742-1.01c.344-.244.593-.352 1.137-.352.508 0 .815.096 1.144.303.33.207.528.492.764.925.047.094.111.118.198.07l1.044-.43c.075-.048.09-.115.042-.199a3.549 3.549 0 0 0-.466-.742 3 3 0 0 0-.679-.607 3.313 3.313 0 0 0-.903-.41A4.068 4.068 0 0 0 19.586 0zM8.217 5.836c-1.69 0-3.036.086-4.297.086-1.146 0-2.291 0-3.007-.029v.831l1.088.2c.744.144 1.174.488 1.174 2.264v11.288c0 1.777-.43 2.12-1.174 2.263l-1.088.2v.832c.773-.029 2.12-.086 3.465-.086 1.29 0 2.951.057 3.667.086v-.831l-1.49-.2c-.773-.115-1.174-.487-1.174-2.264v-4.784c.688.057 1.29.057 2.206.057 1.748 3.123 3.41 5.472 4.355 6.56.86 1.032 2.177 1.691 3.839 1.691.487 0 1.003-.086 1.318-.23v-.744c-1.031 0-2.063-.716-2.808-1.518-1.26-1.376-2.95-3.582-4.355-6.074 2.32-.545 4.04-2.722 4.04-4.9 0-3.208-2.492-4.698-5.758-4.698zm-.515 1.29c2.406 0 3.839 1.26 3.839 3.552 0 2.263-1.547 3.782-4.097 3.782-.974 0-1.404-.03-2.063-.086v-7.19c.66-.059 1.547-.059 2.32-.059z"
-            />
-          </svg>
-          <div>
-            <h3>
-              Bangladesh-context solar-aware EV charging scheduling: rule-based,
-              greedy priority and rolling-horizon greedy algorithms
-            </h3>
-            <p>5th IEEE PEEIACON, AUST, Dhaka, 6-7 August 2026.</p>
-          </div>
-        </div>
-        <a
-          class="lab"
-          href="https://mrsl.iiuc.ac.bd/people/mohammad-nafiz-hossain"
-          target="_blank"
-          rel="noopener"
-        >
-          <img
-            src="mrsl.webp"
-            alt="MRSL Materials Research and Simulation Lab logo"
-          />
-          <div>
-            <b>Materials Research and Simulation Lab, IIUC</b>
-            <span>Batch 32 · Supervisor Dr. Md. Zahid Hasan</span>
-          </div>
-        </a>
-      </section>
-
-      <!-- EDIT: Teaching, training, and leadership -->
-      <section class="block" id="experience">
-        <div class="section-head">
-          <div>
-            <span class="section-index">05 / Experience</span>
-            <h2>Research, teaching &amp; service.</h2>
-          </div>
-          <p>Growing through undergraduate research, teaching support, training, and student leadership.</p>
-        </div>
-        <div class="two">
-          <div>
-            <p class="label">Training and teaching</p>
-            <ul class="timeline">
-              <li>
-                <b>Industrial Trainee</b
-                ><small>Eastern Refinery Limited</small>
-              </li>
-              <li>
-                <b>Teaching Assistant, Electrical Machine Sessional</b
-                ><small>Department of EEE, IIUC</small
-                ><span>Helps students run machine lab experiments.</span>
-              </li>
-              <li>
-                <b>PLC, SCADA, VFD and automation</b
-                ><small
-                  >3-day workshop, Chattogram City PLC Automation Ltd.</small
-                ><span>Hands-on industrial control training.</span>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p class="label">Leadership</p>
-            <h2>Clubs and committees</h2>
-            <ul class="timeline">
-              <li>
-                <b>Reviewer</b
-                ><small
-                  >2026 IEEE 2nd International Conference on Quantum Photonics,
-                  Artificial Intelligence and Networking (QPAIN 2026)</small
-                ><span
-                  >IEEE Photonics Society Bangladesh Chapter · April 16-18,
-                  2026</span
-                >
-              </li>
-              <li>
-                <b>Assistant Secretary, Embedded and Robotics Committee</b
-                ><small>Session SP26</small>
-              </li>
-              <li>
-                <b>Assistant Secretary, Cybar Spark event community</b
-                ><small>Session AU25</small>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <!-- EDIT: Degrees and academic results -->
-      <section class="block" id="education">
-        <div class="section-head">
-          <div>
-            <span class="section-index">06 / Education</span>
-            <h2>Academic background.</h2>
-          </div>
-          <p>Degree study and academic results leading toward electrical and electronic engineering.</p>
-        </div>
-        <ul class="timeline">
-          <li>
-            <b>B.Sc. in Electrical &amp; Electronic Engineering</b
-            ><small
-              >International Islamic University Chittagong, 2023 to
-              present</small
-            ><span>CGPA 3.820 / 4.00</span>
-          </li>
-          <li>
-            <b>Higher School Certificate, Science</b
-            ><small>BAF Shaheen College Chattogram, 2019 to 2021</small
-            ><span>GPA 5.00</span>
-          </li>
-          <li>
-            <b>Secondary School Certificate, Science</b
-            ><small>Sitakund Government High School, 2014 to 2019</small
-            ><span>GPA 4.72</span>
-          </li>
-        </ul>
-      </section>
-
-      <!-- EDIT: Skills, software logos, and languages -->
-      <section class="block" id="skills">
-        <div class="section-head">
-          <div>
-            <span class="section-index">07 / Skills</span>
-            <h2>Tools I work with.</h2>
-          </div>
-          <p>Software and tools for programming, circuit simulation, research, data analysis, and productivity.</p>
-        </div>
-        <div class="skill-group">
-          <h4>Programming and hardware</h4>
-          <div class="chips">
-            <span>Python</span><span>C</span><span>Arduino Uno</span
-            ><span>Arduino Nano</span><span>ESP32</span>
-          </div>
-        </div>
-        <div class="skill-group">
-          <h4>Operating systems</h4>
-          <div class="chips"><span>Windows</span><span>Linux</span></div>
-        </div>
-        <div class="skill-group">
-          <h4>Simulation and design</h4>
-          <div class="chips">
-            <span>MATLAB</span><span>Proteus</span><span>Multisim</span
-            ><span>Microwind</span><span>Arduino IDE</span><span>VASP code</span
-            ><span>Quantum ESPRESSO</span>
-          </div>
-        </div>
-        <div class="skill-group">
-          <h4>Research software</h4>
-          <div class="tools">
-            <div class="tool" style="--c: #2f5bff">
-              <img src="scaps.webp" alt="SCAPS-1D logo" />
-              <div>
-                <b>SCAPS-1D</b><small>Solar cell device simulation</small>
-              </div>
-            </div>
-            <div class="tool" style="--c: #ff8a3d">
-              <img src="origin-pro.webp" alt="OriginPro logo" />
-              <div><b>OriginPro</b><small>Graphs and data analysis</small></div>
-            </div>
-            <div class="tool" style="--c: #3ddc97">
-              <img src="vesta.webp" alt="VESTA logo" />
-              <div>
-                <b>VESTA</b><small>Crystal structure visualisation</small>
-              </div>
-            </div>
-            <div class="tool" style="--c: #0fa5c9">
-              <img src="material-studio.webp" alt="Materials Studio logo" />
-              <div>
-                <b>Materials Studio</b><small>Modelling and simulation</small>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="skill-group">
-          <h4>Office</h4>
-          <div class="chips">
-            <span>Word</span><span>Excel</span><span>PowerPoint</span>
-          </div>
-        </div>
-        <div class="skill-group">
-          <h4>Languages</h4>
-          <div class="chips">
-            <span>Bangla</span><span>English</span><span>Hindi</span>
-          </div>
         </div>
       </section>
 
@@ -2004,6 +2171,34 @@
           } catch (e) {}
         });
 
+        /* TIMELINES: the coloured line fills up as you scroll down */
+        var timelines = Array.prototype.slice.call(
+          document.querySelectorAll(".timeline"),
+        );
+        var tlFrame = 0;
+        function updateTimelines() {
+          tlFrame = 0;
+          var trigger = window.innerHeight * 0.65;
+          timelines.forEach(function (tl) {
+            var rect = tl.getBoundingClientRect();
+            var fill = Math.max(0, Math.min(rect.height, trigger - rect.top));
+            tl.style.setProperty("--fill", fill + "px");
+            tl.classList.toggle("has-fill", fill > 90);
+            tl.querySelectorAll("li").forEach(function (li) {
+              li.classList.toggle("lit", fill >= li.offsetTop + 12);
+            });
+          });
+        }
+        function queueTimelines() {
+          if (!tlFrame) tlFrame = requestAnimationFrame(updateTimelines);
+        }
+        timelines.forEach(function (tl) {
+          tl.classList.add("scroll");
+        });
+        window.addEventListener("scroll", queueTimelines, { passive: true });
+        window.addEventListener("resize", queueTimelines, { passive: true });
+        updateTimelines();
+
         var navLinks = document.querySelectorAll('.top [href^="#"]');
         if ("IntersectionObserver" in window) {
           var navMap = {};
@@ -2126,6 +2321,70 @@
         modal.addEventListener("close", function () {
           frame.removeAttribute("src");
         });
+
+        /* HERO PORTRAIT: 3D tilt that follows the cursor */
+        var tiltStage = document.querySelector(".badge-stage");
+        if (tiltStage && !reduce) {
+          var tiltX = 0,
+            tiltY = 0,
+            curX = 0,
+            curY = 0,
+            lastMove = 0,
+            tiltVisible = true,
+            tiltRunning = false;
+          var tiltFrame = function (now) {
+            if (!tiltVisible) {
+              tiltRunning = false;
+              return;
+            }
+            var idle = now - lastMove > 2600;
+            var goalX = idle ? Math.sin(now / 1700) * 0.35 : tiltX;
+            var goalY = idle ? Math.cos(now / 2300) * 0.3 : tiltY;
+            curX += (goalX - curX) * 0.07; /* lower = floatier */
+            curY += (goalY - curY) * 0.07;
+            var st = tiltStage.style;
+            st.setProperty("--ry", (curX * 16).toFixed(2) + "deg");
+            st.setProperty("--rx", (-curY * 14).toFixed(2) + "deg");
+            st.setProperty("--sx", (-curX * 18).toFixed(1) + "px");
+            st.setProperty("--sy", (18 - curY * 10).toFixed(1) + "px");
+            st.setProperty("--gx", (50 + curX * 40).toFixed(1) + "%");
+            st.setProperty("--gy", (50 + curY * 40).toFixed(1) + "%");
+            st.setProperty(
+              "--go",
+              Math.min(0.9, Math.hypot(curX, curY) * 0.9 + 0.1).toFixed(2),
+            );
+            requestAnimationFrame(tiltFrame);
+          };
+          var startTilt = function () {
+            if (!tiltRunning && tiltVisible) {
+              tiltRunning = true;
+              requestAnimationFrame(tiltFrame);
+            }
+          };
+          window.addEventListener(
+            "pointermove",
+            function (e) {
+              var r = tiltStage.getBoundingClientRect();
+              var dx = (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2);
+              var dy = (e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2);
+              tiltX = Math.max(-1, Math.min(1, dx));
+              tiltY = Math.max(-1, Math.min(1, dy));
+              lastMove = performance.now();
+            },
+            { passive: true },
+          );
+          document.documentElement.addEventListener("mouseleave", function () {
+            tiltX = 0;
+            tiltY = 0;
+          });
+          if ("IntersectionObserver" in window) {
+            new IntersectionObserver(function (entries) {
+              tiltVisible = entries[0].isIntersecting;
+              startTilt();
+            }).observe(tiltStage);
+          }
+          startTilt();
+        }
 
         var canvas = document.getElementById("fx");
         var ctx = canvas.getContext("2d");
