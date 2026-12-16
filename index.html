@@ -20,10 +20,17 @@
       /* before first paint: apply saved theme and show the loader (skipped for reduced motion) */
       (function () {
         var r = document.documentElement;
+        var saved = null;
         try {
-          if (localStorage.getItem("nh-theme") === "light")
-            r.setAttribute("data-theme", "light");
+          saved = localStorage.getItem("nh-theme");
         } catch (e) {}
+        var system = matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+        r.setAttribute(
+          "data-theme",
+          saved === "light" || saved === "dark" ? saved : system,
+        );
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
           r.classList.add("has-loader");
       })();
@@ -1068,6 +1075,34 @@
         align-self: flex-start;
       }
 
+      /* LOAD MORE — buttons under the project and certificate lists */
+      [hidden] {
+        display: none !important;
+      }
+      .more-wrap {
+        display: flex;
+        justify-content: center;
+        margin-top: 28px;
+      }
+      .more-in {
+        animation: moreIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      @keyframes moreIn {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .more-in {
+          animation: none;
+        }
+      }
+
       /* PDF VIEWER */
       dialog#pdfModal {
         width: min(980px, 94vw);
@@ -1928,6 +1963,17 @@
             </div>
           </article>
         </div>
+        <!-- MORE PROJECTS: the first 4 cards above stay visible. Copy any <article class="project-card"> into this box to add more. Load more reveals this box. -->
+        <div class="project-grid more-items" data-more="projects" hidden>
+          <article class="project-card">
+            <div class="project-cover future">Future project slot</div>
+            <div class="project-card-copy">
+              <h3>Upcoming project</h3>
+              <p>Copy this card to add another project.</p>
+              <div class="meta"><span>Details coming soon</span></div>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- EDIT: Published papers (add future papers here) -->
@@ -2182,6 +2228,14 @@
             <span>More training and professional records</span>
           </article>
         </div>
+        <!-- MORE CERTIFICATES: the first 3 cards above stay visible. Copy any <article class="cert"> into this box to add more. Load more reveals this box. -->
+        <div class="certs more-items" data-more="certificates" hidden>
+          <article class="cert" style="--accent: var(--violet)">
+            <h3>Additional certificate</h3>
+            <small>Reserved for a future certificate</small>
+            <span>More training and professional records</span>
+          </article>
+        </div>
       </section>
 
       <!-- EDIT: Contact message and email/CV links -->
@@ -2375,18 +2429,35 @@
               : "Switch to light theme",
           );
         }
-        try {
-          if (localStorage.getItem("nh-theme") === "light")
-            root.setAttribute("data-theme", "light");
-        } catch (e) {}
-        updateThemeButton();
+        /* THEME: follows the system unless the visitor picks one with the button */
+        var systemQuery = matchMedia("(prefers-color-scheme: light)");
+        function systemTheme() {
+          return systemQuery.matches ? "light" : "dark";
+        }
+        function savedTheme() {
+          try {
+            var s = localStorage.getItem("nh-theme");
+            return s === "light" || s === "dark" ? s : null;
+          } catch (e) {
+            return null;
+          }
+        }
+        function applyTheme(theme) {
+          root.setAttribute("data-theme", theme);
+          updateThemeButton();
+        }
+        applyTheme(savedTheme() || systemTheme());
+        systemQuery.addEventListener("change", function () {
+          if (!savedTheme()) applyTheme(systemTheme());
+        });
         mode.addEventListener("click", function () {
           var next =
             root.getAttribute("data-theme") === "light" ? "dark" : "light";
-          root.setAttribute("data-theme", next);
-          updateThemeButton();
+          applyTheme(next);
           try {
-            localStorage.setItem("nh-theme", next);
+            /* picking the same theme as the system clears the choice, so it follows the system again */
+            if (next === systemTheme()) localStorage.removeItem("nh-theme");
+            else localStorage.setItem("nh-theme", next);
           } catch (e) {}
         });
 
@@ -2441,6 +2512,35 @@
             if (navMap[section.id]) navObserver.observe(section);
           });
         }
+
+        /* LOAD MORE: shows a few more cards each click (projects and certificates) */
+        function setupLoadMore(boxSelector, label) {
+          var box = document.querySelector(boxSelector);
+          if (!box) return;
+          var wrap = document.createElement("div");
+          wrap.className = "more-wrap";
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "btn";
+          button.textContent = label;
+          wrap.appendChild(button);
+          box.parentNode.insertBefore(wrap, box);
+          button.addEventListener("click", function () {
+            box.hidden = false;
+            Array.prototype.forEach.call(box.children, function (item) {
+              item.classList.add("more-in");
+            });
+            wrap.hidden = true;
+            /* keep keyboard focus in the newly shown section */
+            var first = box.firstElementChild;
+            if (first) {
+              first.setAttribute("tabindex", "-1");
+              first.focus({ preventScroll: true });
+            }
+          });
+        }
+        setupLoadMore('[data-more="projects"]', "Load more projects");
+        setupLoadMore('[data-more="certificates"]', "Load more certificates");
 
         /* PDF VIEWER */
         var modal = document.getElementById("pdfModal");
@@ -2745,6 +2845,17 @@
           name.classList.add("split");
         }
 
+        /* water-drop sound when the drop lands (about 1 second after it starts falling).
+           Browsers only allow sound after the visitor has interacted with the site,
+           so on a first visit this may stay silent until they do. */
+        var impactSound = new Audio("waterdrop.mp3");
+        impactSound.preload = "auto";
+        impactSound.volume = 0.5;
+        var impactTimer = setTimeout(function () {
+          var attempt = impactSound.play();
+          if (attempt && attempt.catch) attempt.catch(function () {});
+        }, 1030);
+
         var finished = false;
         function cleanup() {
           if (loader.parentNode) loader.parentNode.removeChild(loader);
@@ -2753,6 +2864,7 @@
         function finish() {
           if (finished) return;
           finished = true;
+          clearTimeout(impactTimer);
           loader.classList.add("done");
           /* the page starts rising as the wave clears */
           if (main) main.classList.add("in");
