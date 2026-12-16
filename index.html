@@ -1946,32 +1946,23 @@
               </div>
             </div>
           </article>
-            <article class="project-card">
-              <div class="project-cover">
-                <img src="projects/BPSK%20Com.webp" alt="BPSK Com" loading="lazy" />
-              </div>
-              <div class="project-card-copy">
-                <h3>BPSK Communication System.</h3>
-                <p>Designed and ran performance analysis of BPSK communication system for course EEE3602.</p>
-                <div class="meta"><span>MATLAB</span><span>Proteus</span></div>
-                <div class="actions">
-                  <button class="btn main" type="button" data-pdf="projects/BPSK%20Com.pdf" data-title="BPSK Communication System.">View PDF</button>
-                </div>
-              </div>
-            </article>
-            <article class="project-card">
-              <div class="project-cover">
-                <img src="projects/Overheat%20auto%20power%20cutoff.webp" alt="Overheat auto power cutoff" loading="lazy" />
-              </div>
-              <div class="project-card-copy">
-                <h3>Overheat Power Cutoff &amp; Fall Indicator Using OP-AMP</h3>
-                <p>Designed and implemented the hardware of Overheat Auto Power cut-off circuit for course EEE2302.</p>
-                <div class="meta"><span>Proteus</span></div>
-                <div class="actions">
-                  <button class="btn main" type="button" data-pdf="projects/Overheat%20auto%20power%20cutoff.pdf" data-title="Overheat Power Cutoff and Fall Indicator Using OP-AMP.">View PDF</button>
-                </div>
-              </div>
-            </article>
+          <article class="project-card">
+            <div class="project-cover future">Future project slot</div>
+            <div class="project-card-copy">
+              <h3>Upcoming project</h3>
+              <p>Reserved space for another selected project or technical case study.</p>
+              <div class="meta"><span>Details coming soon</span></div>
+            </div>
+          </article>
+          <article class="project-card">
+            <div class="project-cover future">Future project slot</div>
+            <div class="project-card-copy">
+              <h3>Upcoming project</h3>
+              <p>Reserved space for future coursework, competition, or published work.</p>
+              <div class="meta"><span>Details coming soon</span></div>
+            </div>
+          </article>
+        </div>
         <!-- MORE PROJECTS: the first 4 cards above stay visible. Copy any <article class="project-card"> into this box to add more. Load more reveals this box. -->
         <div class="project-grid more-items" data-more="projects" hidden>
           <article class="project-card">
@@ -2062,17 +2053,23 @@
               <li>
                 <b>Teaching Assistant, Electrical Machine Sessional</b
                 ><small>Department of EEE, IIUC</small
+                ><span>Helps students run machine lab experiments.</span>
               </li>
               <li>
                 <b>PLC, SCADA, VFD and automation</b
                 ><small
                   >3-day workshop, Chattogram City PLC Automation Ltd.</small
+                ><span>Hands-on industrial control training.</span>
               </li>
               <li>
                 <b>Reviewer</b
                 ><small
                   >2026 IEEE 2nd International Conference on Quantum Photonics,
                   Artificial Intelligence and Networking (QPAIN 2026)</small
+                ><span
+                  >IEEE Photonics Society Bangladesh Chapter · April 16-18,
+                  2026</span
+                >
               </li>
             </ul>
           </div>
@@ -2646,7 +2643,8 @@
           startTilt();
         }
 
-        var canvas = document.getElementById("fx");
+        /* the dot network now draws off-screen; its click-sound code stays active. The lattice draws on #fx. */
+        var canvas = document.createElement("canvas");
         var ctx = canvas.getContext("2d");
         if (ctx && !reduce) {
           var mouse = { x: -999, y: -999 },
@@ -2911,6 +2909,265 @@
           if (e.key === "Escape" || e.key === "Enter" || e.key === " ") tapToSkip();
         });
         setTimeout(finish, 3000);
+      })();
+    </script>
+    <script>
+      /* MATERIAL LATTICE BACKGROUND: atoms and bonds react to the cursor, clicks send a water-drop ripple */
+      (function () {
+        var canvas = document.getElementById("fx");
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext("2d");
+        var root = document.documentElement;
+        var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var S = 64; /* lattice spacing in pixels */
+        var CURSOR = 170; /* how far the cursor reaches */
+        var RIPPLE_MS = 1400;
+        var dpr = 1, w = 0, h = 0;
+        var nodes = [], bonds = [], adj = [], electrons = [], ripples = [];
+        var mouse = { x: -999, y: -999 };
+        var px = [], py = [], glow = null, drawQueued = false;
+
+        function resize() {
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = window.innerWidth;
+          h = window.innerHeight;
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          nodes = [];
+          bonds = [];
+          adj = [];
+          var cols = Math.ceil(w / S) + 2;
+          var rows = Math.ceil(h / S) + 2;
+          var index = [];
+          for (var r = 0; r < rows; r++) {
+            index[r] = [];
+            for (var c = 0; c < cols; c++) {
+              index[r][c] = nodes.length;
+              nodes.push({
+                bx: -S / 2 + c * S,
+                by: -S / 2 + r * S,
+                ph: Math.random() * Math.PI * 2,
+                big: (r + c) % 2 === 0, /* two atom types, like a perovskite lattice */
+              });
+              adj.push([]);
+            }
+          }
+          function link(a, b) {
+            bonds.push([a, b]);
+            adj[a].push(b);
+            adj[b].push(a);
+          }
+          for (r = 0; r < rows; r++) {
+            for (c = 0; c < cols; c++) {
+              if (c + 1 < cols) link(index[r][c], index[r][c + 1]);
+              if (r + 1 < rows) link(index[r][c], index[r + 1][c]);
+            }
+          }
+
+          electrons = [];
+          var count = w < 700 ? 6 : 12;
+          for (var e = 0; e < count; e++) {
+            var from = Math.floor(Math.random() * nodes.length);
+            electrons.push({
+              from: from,
+              to: adj[from][Math.floor(Math.random() * adj[from].length)],
+              t: Math.random(),
+              speed: 0.004 + Math.random() * 0.006,
+            });
+          }
+          px = new Array(nodes.length);
+          py = new Array(nodes.length);
+          glow = new Float32Array(nodes.length);
+        }
+
+        function moveElectrons() {
+          for (var e = 0; e < electrons.length; e++) {
+            var el = electrons[e];
+            el.t += el.speed;
+            if (el.t >= 1) {
+              el.t = 0;
+              var prev = el.from;
+              el.from = el.to;
+              var options = adj[el.from].filter(function (j) {
+                return j !== prev;
+              });
+              if (options.length === 0) options = adj[el.from];
+              el.to = options[Math.floor(Math.random() * options.length)];
+            }
+          }
+        }
+
+        /* atoms vibrate slightly, and a passing water-drop ripple pushes them */
+        function computePositions(now) {
+          ripples = ripples.filter(function (rp) {
+            return now - rp.start < RIPPLE_MS;
+          });
+          for (var i = 0; i < nodes.length; i++) {
+            var n = nodes[i];
+            var x = n.bx + Math.sin(now / 2600 + n.ph) * 1.6;
+            var y = n.by + Math.cos(now / 3100 + n.ph * 1.3) * 1.6;
+            var lit = 0;
+            for (var j = 0; j < ripples.length; j++) {
+              var rp = ripples[j];
+              var age = now - rp.start;
+              var dx = n.bx - rp.x, dy = n.by - rp.y;
+              var d = Math.sqrt(dx * dx + dy * dy);
+              var band = d - age * 0.5;
+              var fade = 1 - age / RIPPLE_MS;
+              var wave = Math.exp(-Math.abs(band) / 42) * fade;
+              if (d > 0) {
+                x += (dx / d) * Math.sin(band / 14) * wave * 16;
+                y += (dy / d) * Math.sin(band / 14) * wave * 16;
+              }
+              lit = Math.max(lit, Math.exp(-Math.abs(band) / 26) * fade);
+            }
+            px[i] = x;
+            py[i] = y;
+            glow[i] = lit;
+          }
+        }
+
+        function draw(now) {
+          var light = root.getAttribute("data-theme") === "light";
+          var net = getComputedStyle(root).getPropertyValue("--net").trim() || "47,91,255";
+          var orange = light ? "194,65,12" : "255,138,61";
+          computePositions(now);
+
+          /* how close each atom is to the cursor, 0 to 1 */
+          var near = new Float32Array(nodes.length);
+          for (var i = 0; i < nodes.length; i++) {
+            var dx = px[i] - mouse.x, dy = py[i] - mouse.y;
+            var d = Math.sqrt(dx * dx + dy * dy);
+            near[i] = d < CURSOR ? 1 - d / CURSOR : 0;
+          }
+
+          ctx.clearRect(0, 0, w, h);
+
+          /* bonds: a faint lattice, brighter where the cursor or a ripple passes */
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(" + net + "," + (light ? 0.2 : 0.13) + ")";
+          ctx.beginPath();
+          for (var b = 0; b < bonds.length; b++) {
+            var a = bonds[b][0], z = bonds[b][1];
+            if (near[a] > 0 || near[z] > 0 || glow[a] > 0.05 || glow[z] > 0.05) continue;
+            ctx.moveTo(px[a], py[a]);
+            ctx.lineTo(px[z], py[z]);
+          }
+          ctx.stroke();
+          for (b = 0; b < bonds.length; b++) {
+            a = bonds[b][0];
+            z = bonds[b][1];
+            var hot = Math.max(near[a], near[z], glow[a], glow[z]);
+            if (hot <= 0.05) continue;
+            ctx.strokeStyle = "rgba(" + net + "," + (0.13 + hot * 0.5).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.moveTo(px[a], py[a]);
+            ctx.lineTo(px[z], py[z]);
+            ctx.stroke();
+          }
+
+          /* lines from the cursor to nearby atoms, like before */
+          if (near.length) {
+            for (i = 0; i < nodes.length; i++) {
+              if (near[i] <= 0) continue;
+              ctx.strokeStyle = "rgba(" + net + "," + (near[i] * 0.4).toFixed(3) + ")";
+              ctx.beginPath();
+              ctx.moveTo(px[i], py[i]);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.stroke();
+            }
+          }
+
+          /* atoms, in two sizes, growing and brightening near the cursor */
+          for (i = 0; i < nodes.length; i++) {
+            var hotAtom = Math.max(near[i], glow[i]);
+            ctx.fillStyle = "rgba(" + net + "," + ((nodes[i].big ? 0.5 : 0.3) + hotAtom * 0.4).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(px[i], py[i], (nodes[i].big ? 2.2 : 1.5) + hotAtom * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          /* the water-drop ring of each click */
+          ripples.forEach(function (rp) {
+            var age = now - rp.start;
+            var fade = 1 - age / RIPPLE_MS;
+            ctx.strokeStyle = "rgba(" + orange + "," + (0.3 * fade).toFixed(3) + ")";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, age * 0.5, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          /* electrons travelling along bonds */
+          ctx.shadowColor = "rgba(" + orange + ",0.9)";
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = "rgba(" + orange + ",0.95)";
+          for (var e = 0; e < electrons.length; e++) {
+            var el = electrons[e];
+            var x = px[el.from] + (px[el.to] - px[el.from]) * el.t;
+            var y = py[el.from] + (py[el.to] - py[el.from]) * el.t;
+            ctx.beginPath();
+            ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.shadowBlur = 0;
+        }
+
+        function frame() {
+          if (!document.hidden) {
+            moveElectrons();
+            draw(performance.now());
+          }
+          requestAnimationFrame(frame);
+        }
+
+        /* reduced motion: no animation, but hover and click still redraw the picture */
+        function requestDraw() {
+          if (!reduce || drawQueued) return;
+          drawQueued = true;
+          requestAnimationFrame(function () {
+            drawQueued = false;
+            draw(performance.now());
+          });
+        }
+
+        resize();
+        window.addEventListener("resize", function () {
+          resize();
+          requestDraw();
+        });
+        window.addEventListener(
+          "pointermove",
+          function (e) {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            requestDraw();
+          },
+          { passive: true },
+        );
+        document.documentElement.addEventListener("mouseleave", function () {
+          mouse.x = -999;
+          mouse.y = -999;
+          requestDraw();
+        });
+        window.addEventListener(
+          "pointerdown",
+          function (e) {
+            if (e.button !== 0) return;
+            ripples.push({ x: e.clientX, y: e.clientY, start: performance.now() });
+            if (ripples.length > 5) ripples.shift();
+            requestDraw();
+          },
+          { passive: true },
+        );
+
+        if (reduce) {
+          draw(performance.now());
+        } else {
+          requestAnimationFrame(frame);
+        }
       })();
     </script>
   </body>
