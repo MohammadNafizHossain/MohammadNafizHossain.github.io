@@ -2860,6 +2860,7 @@
 
         function finish() {
             if (finished) return;
+            clearTimeout(impactTimer);
             finished = true;
             loader.classList.add("done");
 
