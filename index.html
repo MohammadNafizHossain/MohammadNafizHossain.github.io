@@ -2845,29 +2845,34 @@
         var impactSound = new Audio("waterdrop.mp3");
         impactSound.preload = "auto";
         impactSound.volume = 0.5;
+
         var impactTimer = setTimeout(function () {
-          var attempt = impactSound.play();
-          if (attempt && attempt.catch) attempt.catch(function () {});
+            var attempt = impactSound.play();
+            if (attempt && attempt.catch) attempt.catch(function () {});
         }, 1030);
 
         var finished = false;
+
         function cleanup() {
-          if (loader.parentNode) loader.parentNode.removeChild(loader);
-          root.classList.remove("has-loader");
-        }
-        function finish() {
-          if (finished) return;
-          finished = true;
-          clearTimeout(impactTimer);
-          loader.classList.add("done");
-          /* the page starts rising as the wave clears */
-          if (main) main.classList.add("in");
-          loader.addEventListener("animationend", function (e) {
-            if (e.target === loader && e.animationName === "ldWave") cleanup();
-          });
-          setTimeout(cleanup, 1300);
+            if (loader.parentNode) loader.parentNode.removeChild(loader);
+            root.classList.remove("has-loader");
         }
 
+        function finish() {
+            if (finished) return;
+            finished = true;
+            clearTimeout(impactTimer);
+            loader.classList.add("done");
+
+            /* the page starts rising as the wave clears */
+            if (main) main.classList.add("in");
+
+            loader.addEventListener("animationend", function (e) {
+                if (e.target === loader && e.animationName === "ldWave") cleanup();
+            });
+
+            setTimeout(cleanup, 1300);
+        }
         /* tap, click, Enter, Space or Esc skips; otherwise it finishes on its own */
         loader.addEventListener("pointerdown", finish);
         document.addEventListener("keydown", function (e) {
