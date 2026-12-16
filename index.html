@@ -435,27 +435,20 @@
       .drop {
         width: min(82%, 320px);
         animation: drop 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
-        /* shadow slides opposite to the tilt (set from JavaScript) */
-        filter: drop-shadow(var(--sx, 0px) var(--sy, 18px) 20px rgba(0, 0, 0, 0.38));
       }
       /* the portrait tilts toward the cursor: --rx and --ry come from JavaScript */
       .rig {
         position: relative;
-        transform-style: preserve-3d;
         transform: perspective(1000px) rotateX(var(--rx, 0deg))
           rotateY(var(--ry, 0deg));
         will-change: transform;
-        transition: scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-      }
-      .badge-stage:hover .rig {
-        scale: 1.03;
       }
       .face {
         background: #0d0f15;
         border: 1px solid #2d3246;
         border-radius: 13px;
         padding: 6px;
-        transform-style: preserve-3d;
+        overflow: hidden;
         box-shadow:
           0 12px 26px rgba(0, 0, 0, 0.38),
           inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -471,7 +464,6 @@
         object-fit: cover;
         object-position: 50% 12%;
         border-radius: 8px;
-        transform: translateZ(18px); /* photo floats above the frame */
       }
       /* light reflection that follows the cursor */
       .face.front::after {
@@ -486,7 +478,6 @@
           transparent 55%
         );
         opacity: var(--go, 0);
-        transform: translateZ(22px);
       }
 
       /* GENERAL SECTION SPACING */
@@ -1455,12 +1446,8 @@
         .drop {
           animation: none;
         }
-        .rig,
-        .badge-stage:hover .rig {
+        .rig {
           transition: none;
-        }
-        .badge-stage:hover .rig {
-          transform: none;
         }
         .pcb .pulse {
           animation: none;
@@ -1598,7 +1585,7 @@
             </a>
             <a
               class="social"
-              href="https://github.com/mohammadnafizhossain"
+              href="https://github.com/nafizhossain554-art"
               target="_blank"
               rel="noopener"
               aria-label="GitHub"
@@ -1628,7 +1615,7 @@
             <div class="rig">
               <div class="face front">
                 <img
-                  src="nafiz.png"
+                  src="nafiz.jpg"
                   alt="Mohammad Nafiz Hossain portrait"
                   width="900"
                   height="1053"
@@ -2223,80 +2210,6 @@
           });
         }
 
-        /* PROJECT DECK */
-        var stage = document.getElementById("deckStage");
-        if (stage) {
-          var cards = Array.prototype.slice.call(
-            stage.querySelectorAll(".pcard"),
-          );
-          var dotsBox = document.getElementById("deckDots");
-          var cur = -1;
-          cards.forEach(function () {
-            dotsBox.appendChild(document.createElement("i"));
-          });
-          var dots = dotsBox.children;
-          var show = function (i) {
-            i = Math.max(0, Math.min(cards.length - 1, i));
-            if (i === cur) return;
-            cur = i;
-            cards.forEach(function (c, k) {
-              c.dataset.pos =
-                k === i
-                  ? "active"
-                  : k === i + 1
-                    ? "next"
-                    : k < i
-                      ? "past"
-                      : "later";
-              c.setAttribute("aria-hidden", k === i ? "false" : "true");
-              c.querySelectorAll("button").forEach(function (b) {
-                b.tabIndex = k === i ? 0 : -1;
-              });
-            });
-            Array.prototype.forEach.call(dots, function (d, k) {
-              d.classList.toggle("on", k === i);
-            });
-          };
-          show(0);
-          stage.addEventListener("pointermove", function (e) {
-            if (e.pointerType !== "mouse") return;
-            var r = stage.getBoundingClientRect();
-            /* lower part of the card is left alone so the button is easy to reach */
-            if (e.clientY - r.top > r.height * 0.62) return;
-            show(
-              Math.floor(((e.clientX - r.left) / r.width) * cards.length),
-            );
-          });
-          document
-            .getElementById("deckPrev")
-            .addEventListener("click", function () {
-              show(cur - 1);
-            });
-          document
-            .getElementById("deckNext")
-            .addEventListener("click", function () {
-              show(cur + 1);
-            });
-          stage.addEventListener("keydown", function (e) {
-            if (e.key === "ArrowLeft") show(cur - 1);
-            if (e.key === "ArrowRight") show(cur + 1);
-          });
-          var sx = null;
-          stage.addEventListener(
-            "touchstart",
-            function (e) {
-              sx = e.touches[0].clientX;
-            },
-            { passive: true },
-          );
-          stage.addEventListener("touchend", function (e) {
-            if (sx === null) return;
-            var dx = e.changedTouches[0].clientX - sx;
-            if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1));
-            sx = null;
-          });
-        }
-
         /* PDF VIEWER */
         var modal = document.getElementById("pdfModal");
         var frame = document.getElementById("pdfFrame");
@@ -2345,8 +2258,6 @@
             var st = tiltStage.style;
             st.setProperty("--ry", (curX * 16).toFixed(2) + "deg");
             st.setProperty("--rx", (-curY * 14).toFixed(2) + "deg");
-            st.setProperty("--sx", (-curX * 18).toFixed(1) + "px");
-            st.setProperty("--sy", (18 - curY * 10).toFixed(1) + "px");
             st.setProperty("--gx", (50 + curX * 40).toFixed(1) + "%");
             st.setProperty("--gy", (50 + curY * 40).toFixed(1) + "%");
             st.setProperty(
