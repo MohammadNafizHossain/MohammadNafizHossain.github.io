@@ -2053,17 +2053,23 @@
               <li>
                 <b>Teaching Assistant, Electrical Machine Sessional</b
                 ><small>Department of EEE, IIUC</small
+                ><span>Helps students run machine lab experiments.</span>
               </li>
               <li>
                 <b>PLC, SCADA, VFD and automation</b
                 ><small
                   >3-day workshop, Chattogram City PLC Automation Ltd.</small
+                ><span>Hands-on industrial control training.</span>
               </li>
               <li>
                 <b>Reviewer</b
                 ><small
                   >2026 IEEE 2nd International Conference on Quantum Photonics,
                   Artificial Intelligence and Networking (QPAIN 2026)</small
+                ><span
+                  >IEEE Photonics Society Bangladesh Chapter · April 16-18,
+                  2026</span
+                >
               </li>
             </ul>
           </div>
@@ -2516,15 +2522,29 @@
           var button = document.createElement("button");
           button.type = "button";
           button.className = "btn";
+          button.setAttribute("aria-expanded", "false");
           button.textContent = label;
           wrap.appendChild(button);
           box.parentNode.insertBefore(wrap, box);
           button.addEventListener("click", function () {
+            var open = button.getAttribute("aria-expanded") === "true";
+            if (open) {
+              /* hide the extra cards again and bring the visitor back to the button */
+              box.hidden = true;
+              button.setAttribute("aria-expanded", "false");
+              button.textContent = label;
+              wrap.scrollIntoView({
+                block: "center",
+                behavior: reduce ? "auto" : "smooth",
+              });
+              return;
+            }
             box.hidden = false;
             Array.prototype.forEach.call(box.children, function (item) {
               item.classList.add("more-in");
             });
-            wrap.hidden = true;
+            button.setAttribute("aria-expanded", "true");
+            button.textContent = "Show less";
             /* keep keyboard focus in the newly shown section */
             var first = box.firstElementChild;
             if (first) {
@@ -2845,10 +2865,19 @@
         var impactSound = new Audio("waterdrop.mp3");
         impactSound.preload = "auto";
         impactSound.volume = 0.5;
-        var impactTimer = setTimeout(function () {
+        var impactPlayed = false;
+        function playImpact() {
+          if (impactPlayed) return;
+          impactPlayed = true;
+          impactSound.currentTime = 0;
           var attempt = impactSound.play();
-          if (attempt && attempt.catch) attempt.catch(function () {});
-        }, 1030);
+          if (attempt && attempt.catch)
+            attempt.catch(function () {
+              /* the browser blocked sound because there was no tap yet: let the next tap play it */
+              impactPlayed = false;
+            });
+        }
+        var impactTimer = setTimeout(playImpact, 1030);
 
         var finished = false;
         function cleanup() {
@@ -2867,10 +2896,16 @@
           });
           setTimeout(cleanup, 1300);
         }
+
         /* tap, click, Enter, Space or Esc skips; otherwise it finishes on its own */
-        loader.addEventListener("pointerdown", finish);
+        /* the visitor's first tap or key press gives permission for sound */
+        function tapToSkip() {
+          playImpact();
+          finish();
+        }
+        loader.addEventListener("pointerdown", tapToSkip);
         document.addEventListener("keydown", function (e) {
-          if (e.key === "Escape" || e.key === "Enter" || e.key === " ") finish();
+          if (e.key === "Escape" || e.key === "Enter" || e.key === " ") tapToSkip();
         });
         setTimeout(finish, 3000);
       })();
