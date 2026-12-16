@@ -2842,26 +2842,25 @@
         /* water-drop sound when the drop lands (about 1 second after it starts falling).
            Browsers only allow sound after the visitor has interacted with the site,
            so on a first visit this may stay silent until they do. */
-        var impactSound = new Audio("waterdrop.mp3");
+                /* Water-drop impact sound */
+        var impactSound = new Audio("./waterdrop.mp3");
+
         impactSound.preload = "auto";
         impactSound.volume = 0.5;
 
+        impactSound.load();
+
         var impactTimer = setTimeout(function () {
-            var attempt = impactSound.play();
-            if (attempt && attempt.catch) attempt.catch(function () {});
+            impactSound.currentTime = 0;
+
+            impactSound.play().catch(function (error) {
+                console.log("Browser blocked autoplay:", error);
+            });
         }, 1030);
-
-        var finished = false;
-
-        function cleanup() {
-            if (loader.parentNode) loader.parentNode.removeChild(loader);
-            root.classList.remove("has-loader");
-        }
 
         function finish() {
             if (finished) return;
             finished = true;
-            clearTimeout(impactTimer);
             loader.classList.add("done");
 
             /* the page starts rising as the wave clears */
