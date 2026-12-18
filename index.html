@@ -784,6 +784,12 @@
         color: var(--muted);
         font-size: 0.76rem;
       }
+      .project-card h3 {
+        min-height: 2.7em;
+      }
+      .project-cover img {
+        display: block;
+      }
       .project-card-copy,
       .recognition-card-copy {
         display: flex;
@@ -797,7 +803,8 @@
         padding-top: 10px;
       }
       .project-cover {
-        min-height: 185px;
+        height: 170px;
+        min-height: 170px;
         display: grid;
         place-items: center;
         background:
@@ -807,7 +814,7 @@
       }
       .project-cover img {
         width: 100%;
-        height: 185px;
+        height: 170px;
         object-fit: cover;
       }
       .project-cover.future {
@@ -1071,8 +1078,24 @@
         font-size: 0.86rem;
       }
       .cert .btn {
-        margin-top: 12px;
+        margin-top: auto;
+        padding-top: 12px;
         align-self: flex-start;
+      }
+
+      /* VISITOR COUNTER in the header */
+      .visitor-count {
+        align-self: center;
+        flex-shrink: 0;
+        font-size: 0.78rem;
+        color: var(--muted);
+        white-space: nowrap;
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+      }
+      .visitor-count[hidden] {
+        display: none !important;
       }
 
       /* LOAD MORE — buttons under the project and certificate lists */
@@ -1084,6 +1107,11 @@
         justify-content: center;
         margin-top: 28px;
       }
+      /* space between the visible cards and the cards revealed by Load more */
+      .more-items {
+        margin-top: 16px;
+      }
+
       .more-in {
         animation: moreIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
       }
@@ -1761,6 +1789,7 @@
             <path d="m6 6 12 12M18 6 6 18" />
           </svg>
         </button>
+        <span class="visitor-count" id="visitorCount" hidden></span>
         <a class="contact-link" href="#contact">Contact</a>
         <button
           class="theme-btn"
@@ -2622,48 +2651,89 @@
           });
         }
 
-        /* LOAD MORE: shows a few more cards each click (projects and certificates) */
+        /* LOAD MORE: "Load more" sits above the list, "Show less" sits after its last card */
         function setupLoadMore(boxSelector, label) {
           var box = document.querySelector(boxSelector);
           if (!box) return;
-          var wrap = document.createElement("div");
-          wrap.className = "more-wrap";
-          var button = document.createElement("button");
-          button.type = "button";
-          button.className = "btn";
-          button.setAttribute("aria-expanded", "false");
-          button.textContent = label;
-          wrap.appendChild(button);
-          box.parentNode.insertBefore(wrap, box);
-          button.addEventListener("click", function () {
-            var open = button.getAttribute("aria-expanded") === "true";
-            if (open) {
-              /* hide the extra cards again and bring the visitor back to the button */
-              box.hidden = true;
-              button.setAttribute("aria-expanded", "false");
-              button.textContent = label;
-              wrap.scrollIntoView({
-                block: "center",
-                behavior: reduce ? "auto" : "smooth",
-              });
-              return;
-            }
+
+          var topWrap = document.createElement("div");
+          topWrap.className = "more-wrap";
+          var moreBtn = document.createElement("button");
+          moreBtn.type = "button";
+          moreBtn.className = "btn";
+          moreBtn.setAttribute("aria-expanded", "false");
+          moreBtn.textContent = label;
+          topWrap.appendChild(moreBtn);
+          box.parentNode.insertBefore(topWrap, box);
+
+          var bottomWrap = document.createElement("div");
+          bottomWrap.className = "more-wrap";
+          bottomWrap.hidden = true;
+          var lessBtn = document.createElement("button");
+          lessBtn.type = "button";
+          lessBtn.className = "btn";
+          lessBtn.textContent = "Show less";
+          bottomWrap.appendChild(lessBtn);
+          box.parentNode.insertBefore(bottomWrap, box.nextSibling);
+
+          function openList() {
             box.hidden = false;
             Array.prototype.forEach.call(box.children, function (item) {
               item.classList.add("more-in");
             });
-            button.setAttribute("aria-expanded", "true");
-            button.textContent = "Show less";
-            /* keep keyboard focus in the newly shown section */
+            moreBtn.setAttribute("aria-expanded", "true");
+            topWrap.hidden = true;
+            bottomWrap.hidden = false;
             var first = box.firstElementChild;
             if (first) {
               first.setAttribute("tabindex", "-1");
               first.focus({ preventScroll: true });
             }
-          });
+          }
+
+          function closeList() {
+            box.hidden = true;
+            moreBtn.setAttribute("aria-expanded", "false");
+            bottomWrap.hidden = true;
+            topWrap.hidden = false;
+            topWrap.scrollIntoView({
+              block: "center",
+              behavior: reduce ? "auto" : "smooth",
+            });
+            moreBtn.focus({ preventScroll: true });
+          }
+
+          moreBtn.addEventListener("click", openList);
+          lessBtn.addEventListener("click", closeList);
         }
         setupLoadMore('[data-more="projects"]', "Load more projects");
         setupLoadMore('[data-more="certificates"]', "Load more certificates");
+
+        /* PROJECT COVERS: if an image file is missing, remove it so no broken alt text shows */
+        document.querySelectorAll(".project-cover img").forEach(function (img) {
+          function drop() { img.remove(); }
+          if (img.complete && img.naturalWidth === 0) drop();
+          else img.addEventListener("error", drop);
+        });
+
+        /* VISITOR COUNTER: counts one visit per page load; stays hidden if the service is unreachable */
+        (function () {
+          var el = document.getElementById("visitorCount");
+          if (!el || !window.fetch) return;
+          fetch("https://api.counterapi.dev/v1/mohammadnafizhossain-site/visits/up")
+            .then(function (r) {
+              if (!r.ok) throw new Error("counter unavailable");
+              return r.json();
+            })
+            .then(function (data) {
+              if (typeof data.count !== "number") throw new Error("bad response");
+              el.textContent = data.count.toLocaleString();
+              el.hidden = false;
+            })
+            .catch(function () {
+              el.hidden = true;
+            });
+        })();
 
         /* PDF VIEWER */
         var modal = document.getElementById("pdfModal");
